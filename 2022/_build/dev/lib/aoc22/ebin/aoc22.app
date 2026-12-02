@@ -1,0 +1,13 @@
+{application,aoc22,
+             [{config_mtime,1796217635},
+              {optional_applications,[]},
+              {applications,[kernel,stdlib,elixir,logger]},
+              {description,"aoc22"},
+              {modules,['Elixir.Aoc22.Day01','Elixir.Aoc22.Day02',
+                        'Elixir.Aoc22.Day03','Elixir.Aoc22.Day04',
+                        'Elixir.Aoc22.Day05','Elixir.Aoc22.Day06',
+                        'Elixir.Aoc22.Day07','Elixir.Aoc22.Day08',
+                        'Elixir.Aoc22.Day09','Elixir.Aoc22.Day10',
+                        'Elixir.Aoc22.Day11','Elixir.Aoc22.Day12']},
+              {registered,[]},
+              {vsn,"0.1.0"}]}.
