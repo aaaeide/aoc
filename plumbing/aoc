@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Usage: aoc new|run|test DAY [YEAR]   (YEAR defaults to the current year)
+# Usage: aoc new|run|test|bench DAY [YEAR]   (YEAR defaults to the current year)
 #
 # A year opts in by providing an executable YEAR/run that takes DAY and an
-# input path and prints part 1 and part 2 on separate lines.
+# input path and prints part 1 and part 2 on separate lines. With AOC_BENCH=N
+# set, it also times each part over N runs and reports on stderr.
 set -euo pipefail
 
-usage() { echo "usage: aoc new|run|test DAY [YEAR]" >&2; exit 2; }
+usage() { echo "usage: aoc new|run|test|bench DAY [YEAR]" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 root=$(cd "$(dirname "$0")/.." && pwd)
 cmd=$1
@@ -43,6 +44,11 @@ case $cmd in
     need_run
     fetch
     "$ydir/run" "$day" "$input"
+    ;;
+  bench)
+    need_run
+    fetch
+    AOC_BENCH=${AOC_BENCH:-10} "$ydir/run" "$day" "$input"
     ;;
   test)
     need_run

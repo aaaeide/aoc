@@ -22,6 +22,7 @@ alias aoc=~/code/aoc/plumbing/aoc
 aoc new 3      # scaffold 2026/03/ from 2026/template/, fetch 2026/inputs/03.txt
 aoc test 3     # run every 03/*.in, compare with the matching *.out
 aoc run 3      # run on the real input
+aoc bench 3    # time each part over 10 runs (AOC_BENCH=100 aoc bench 3 for more)
 ```
 
 `YEAR` defaults to the current year: `aoc test 3 2027`.
@@ -32,4 +33,5 @@ More examples are more `*.in`/`*.out` pairs.
 
 A new year opts in with `YEAR/template/` (files and contents may use `__DAY__`)
 and an executable `YEAR/run DAY INPUT_PATH` that prints part 1 and part 2 on
-separate lines.
+separate lines. With `AOC_BENCH=N` set, it also times each part over N runs
+and reports on stderr.
