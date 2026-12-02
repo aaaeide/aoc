@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Usage: aoc new|run|test DAY [YEAR]   (YEAR defaults to the current year)
+#
+# A year opts in by providing an executable YEAR/run that takes DAY and an
+# input path and prints part 1 and part 2 on separate lines.
+set -euo pipefail
+
+usage() { echo "usage: aoc new|run|test DAY [YEAR]" >&2; exit 2; }
+[ $# -ge 2 ] || usage
+root=$(cd "$(dirname "$0")/.." && pwd)
+cmd=$1
+day=$(printf %02d "$((10#$2))")
+year=${3:-$(date +%Y)}
+ydir=$root/$year
+ddir=$ydir/$day
+input=$ydir/inputs/$day.txt
+
+fetch() {
+  [ -s "$input" ] && return
+  [ -f "$root/.env" ] && . "$root/.env"
+  : "${AOC_SESSION:?set AOC_SESSION in $root/.env to the session cookie from adventofcode.com}"
+  mkdir -p "$ydir/inputs"
+  curl -fsS -A "github.com/aaaeide/aoc plumbing/aoc" -b "session=$AOC_SESSION" \
+    "https://adventofcode.com/$year/day/$((10#$day))/input" -o "$input.tmp" \
+    || { rm -f "$input.tmp"; echo "fetch failed (expired session, or puzzle not out yet?)" >&2; exit 1; }
+  mv "$input.tmp" "$input"
+  echo "input: $input"
+}
+
+need_run() { [ -x "$ydir/run" ] || { echo "$year has no run adapter; see $year/README.md" >&2; exit 1; }; }
+
+case $cmd in
+  new)
+    [ -d "$ydir/template" ] || { echo "$year has no template/" >&2; exit 1; }
+    [ -e "$ddir" ] && { echo "$ddir already exists" >&2; exit 1; }
+    cp -R "$ydir/template" "$ddir"
+    for f in "$ddir"/*__DAY__*; do [ -e "$f" ] && mv "$f" "${f//__DAY__/$day}"; done
+    grep -rl __DAY__ "$ddir" | xargs sed -i '' "s/__DAY__/$day/g" || true
+    echo "created: $ddir"
+    fetch
+    ;;
+  run)
+    need_run
+    fetch
+    "$ydir/run" "$day" "$input"
+    ;;
+  test)
+    need_run
+    status=0
+    for in in "$ddir"/*.in; do
+      name=$(basename "${in%.in}")
+      [ -s "$in" ] || { echo "$name: empty, paste the example into $in"; continue; }
+      got=$("$ydir/run" "$day" "$in")
+      for p in 1 2; do
+        g=$(sed -n "${p}p" <<<"$got")
+        w=$(sed -n "${p}p" "${in%.in}.out" 2>/dev/null || true)
+        if [ -z "$w" ]; then echo "$name part $p: $g  (no expected answer)"
+        elif [ "$g" = "$w" ]; then echo "$name part $p: $g  ok"
+        else echo "$name part $p: got $g, want $w  FAIL"; status=1; fi
+      done
+    done
+    exit $status
+    ;;
+  *) usage ;;
+esac

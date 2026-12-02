@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compile output goes to stderr so stdout carries only the answers.
+cd "$(dirname "$0")" && mix compile >&2 && exec mix run --no-compile -e 'Aoc26.Runner.main(System.argv())' -- "$@"
