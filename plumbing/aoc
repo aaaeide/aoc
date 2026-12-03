@@ -51,26 +51,40 @@ case $cmd in
     AOC_BENCH=${AOC_BENCH:-10} "$ydir/run" "$day" "$input"
     ;;
   test)
-    # NAME.in is an example; NAME.partN.out holds part N's answer for it. Only
-    # parts with an .out file run; an empty .out shows the answer unchecked.
+    # NN/examples.txt: each example is a ">>> p1=ANSWER p2=ANSWER" line followed
+    # by its input. Only the parts named run; an empty answer is shown unchecked.
     need_run
+    ex=$ddir/examples.txt
+    [ -f "$ex" ] || { echo "no $ex" >&2; exit 1; }
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    awk -v dir="$tmp" '
+      /^>>>/ { n++; sub(/^>>> */, ""); print > (dir "/" n ".head"); printf "" > (dir "/" n ".in"); blanks = 0; next }
+      !n { next }
+      /^$/ { blanks++; next }
+      { for (; blanks > 0; blanks--) print "" > (dir "/" n ".in"); print > (dir "/" n ".in") }
+    ' "$ex"
     status=0
-    for in in "$ddir"/*.in; do
-      [ -e "$in" ] || continue
-      name=$(basename "${in%.in}")
-      [ -s "$in" ] || { echo "$name: empty, paste the example into $in"; continue; }
-      parts=""
-      for p in 1 2; do [ -e "${in%.in}.part$p.out" ] && parts="$parts $p"; done
-      [ -n "$parts" ] || { echo "$name: no $name.partN.out, skipped"; continue; }
-      got=$("$ydir/run" "$day" "$in" $parts)
+    for ((n = 1; ; n++)); do
+      [ -e "$tmp/$n.head" ] || break
+      parts=""; w1=""; w2=""
+      read -r -a toks < "$tmp/$n.head" || true
+      for tok in ${toks[@]+"${toks[@]}"}; do
+        case $tok in
+          p1|p1=*) parts="$parts 1"; w1=${tok#p1}; w1=${w1#=} ;;
+          p2|p2=*) parts="$parts 2"; w2=${tok#p2}; w2=${w2#=} ;;
+        esac
+      done
+      [ -s "$tmp/$n.in" ] || { echo "#$n: empty, paste the example under its >>> line"; continue; }
+      [ -n "$parts" ] || { echo "#$n: no p1= or p2= on its >>> line, skipped"; continue; }
+      got=$("$ydir/run" "$day" "$tmp/$n.in" $parts)
       i=0
       for p in $parts; do
         i=$((i + 1))
         g=$(sed -n "${i}p" <<<"$got")
-        w=$(head -n 1 "${in%.in}.part$p.out")
-        if [ -z "$w" ]; then echo "$name part $p: $g  (no expected answer)"
-        elif [ "$g" = "$w" ]; then echo "$name part $p: $g  ok"
-        else echo "$name part $p: got $g, want $w  FAIL"; status=1; fi
+        if [ "$p" = 1 ]; then w=$w1; else w=$w2; fi
+        if [ -z "$w" ]; then echo "#$n part $p: $g  (no expected answer)"
+        elif [ "$g" = "$w" ]; then echo "#$n part $p: $g  ok"
+        else echo "#$n part $p: got $g, want $w  FAIL"; status=1; fi
       done
     done
     exit $status

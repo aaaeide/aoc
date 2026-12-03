@@ -27,9 +27,19 @@ aoc bench 3    # time each part over 10 runs (AOC_BENCH=100 aoc bench 3 for more
 
 `YEAR` defaults to the current year: `aoc test 3 2027`.
 
-Tests: each example input is a file `NN/NAME.in` (e.g. `example.1.in`), with
-part N's answer in `NN/NAME.partN.out`. A part runs only for examples that have
-its `.out` file; an empty `.out` shows the answer without checking it.
+Tests: all of a day's examples go in `NN/examples.txt`. Each starts with a
+`>>>` line naming the parts it checks, followed by its input:
+
+```
+>>> p1=11
+roygbv
+>>> p1=186276 p2=
+57
+57
+```
+
+Only the parts named run. An empty answer (`p2=`) shows the result unchecked.
+Blank lines before the next `>>>` are ignored.
 
 A new year opts in with `YEAR/template/` (files and contents may use `__DAY__`)
 and an executable `YEAR/run DAY INPUT_PATH [PART...]` that prints the answer to each PART
