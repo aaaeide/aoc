@@ -39,9 +39,10 @@ roygbv
 ```
 
 Only the parts named run. An empty answer (`p2=`) shows the result unchecked.
-Blank lines before the next `>>>` are ignored.
+Blank lines before the next `>>>` are ignored. Examples run in parallel.
 
 A new year opts in with `YEAR/template/` (files and contents may use `__DAY__`)
 and an executable `YEAR/run DAY INPUT_PATH [PART...]` that prints the answer to each PART
 (default 1 2) on its own line. With `AOC_BENCH=N` set, it also times each part over N runs
-and reports on stderr.
+and reports on stderr. An optional executable `YEAR/build` runs once before
+any `run`, so parallel runs do not each compile.

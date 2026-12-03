@@ -4,6 +4,7 @@
 # A year opts in by providing an executable YEAR/run DAY INPUT [PART...] that
 # prints the answer to each PART (default 1 2) on its own line. With
 # AOC_BENCH=N set, it also times each part over N runs and reports on stderr.
+# An optional YEAR/build runs once first, so parallel runs need not compile.
 set -euo pipefail
 
 usage() { echo "usage: aoc new|run|test|bench DAY [YEAR]" >&2; exit 2; }
@@ -28,7 +29,10 @@ fetch() {
   echo "input: $input"
 }
 
-need_run() { [ -x "$ydir/run" ] || { echo "$year has no run adapter; see $year/README.md" >&2; exit 1; }; }
+need_run() {
+  [ -x "$ydir/run" ] || { echo "$year has no run adapter; see $year/README.md" >&2; exit 1; }
+  [ ! -x "$ydir/build" ] || "$ydir/build" >&2
+}
 
 case $cmd in
   new)
@@ -63,9 +67,11 @@ case $cmd in
       /^$/ { blanks++; next }
       { for (; blanks > 0; blanks--) print "" > (dir "/" n ".in"); print > (dir "/" n ".in") }
     ' "$ex"
-    status=0
+    # Start every example in the background, then report in file order.
+    P=(); W1=(); W2=(); M=(); count=0
     for ((n = 1; ; n++)); do
       [ -e "$tmp/$n.head" ] || break
+      count=$n
       parts=""; w1=""; w2=""
       read -r -a toks < "$tmp/$n.head" || true
       for tok in ${toks[@]+"${toks[@]}"}; do
@@ -74,14 +80,22 @@ case $cmd in
           p2|p2=*) parts="$parts 2"; w2=${tok#p2}; w2=${w2#=} ;;
         esac
       done
-      [ -s "$tmp/$n.in" ] || { echo "#$n: empty, paste the example under its >>> line"; continue; }
-      [ -n "$parts" ] || { echo "#$n: no p1= or p2= on its >>> line, skipped"; continue; }
-      got=$("$ydir/run" "$day" "$tmp/$n.in" $parts)
+      P[n]=$parts; W1[n]=$w1; W2[n]=$w2; M[n]=""
+      if [ ! -s "$tmp/$n.in" ]; then M[n]="#$n: empty, paste the example under its >>> line"
+      elif [ -z "$parts" ]; then M[n]="#$n: no p1= or p2= on its >>> line, skipped"
+      else { "$ydir/run" "$day" "$tmp/$n.in" $parts > "$tmp/$n.got" 2> "$tmp/$n.err" || echo $? > "$tmp/$n.rc"; } &
+      fi
+    done
+    wait
+    status=0
+    for ((n = 1; n <= count; n++)); do
+      [ -z "${M[n]}" ] || { echo "${M[n]}"; continue; }
+      if [ -e "$tmp/$n.rc" ]; then echo "#$n: crashed"; sed 's/^/    /' "$tmp/$n.err"; status=1; continue; fi
       i=0
-      for p in $parts; do
+      for p in ${P[n]}; do
         i=$((i + 1))
-        g=$(sed -n "${i}p" <<<"$got")
-        if [ "$p" = 1 ]; then w=$w1; else w=$w2; fi
+        g=$(sed -n "${i}p" "$tmp/$n.got")
+        if [ "$p" = 1 ]; then w=${W1[n]}; else w=${W2[n]}; fi
         if [ -z "$w" ]; then echo "#$n part $p: $g  (no expected answer)"
         elif [ "$g" = "$w" ]; then echo "#$n part $p: $g  ok"
         else echo "#$n part $p: got $g, want $w  FAIL"; status=1; fi
