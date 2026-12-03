@@ -1,5 +1,5 @@
 defmodule Aoc26.Day01 do
-  import Aoc26.Utils
+  alias Aoc26.Read
 
   def part1(input), do: solve(input, 1)
 
@@ -7,8 +7,7 @@ defmodule Aoc26.Day01 do
 
   defp solve(input, part) do
     input
-    |> lines()
-    |> integers()
+    |> Read.integers()
     |> map_cnt()
     |> Map.to_list()
     |> Enum.sort_by(&elem(&1, 1))
