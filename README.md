@@ -27,14 +27,11 @@ aoc bench 3    # time each part over 10 runs (AOC_BENCH=100 aoc bench 3 for more
 
 `YEAR` defaults to the current year: `aoc test 3 2027`.
 
-Tests: paste the puzzle's example into `NN/example.in` and its answers into
-`NN/example.out`, one line per part. Leave line 2 out until part 2 is known.
-More examples are more `*.in`/`*.out` pairs.
-
-When a part gives several one-line examples, list them in `NN/part1.cases` (or
-`part2.cases`), one per line as `input => answer`; each runs that part only.
+Tests: each example input is a file `NN/NAME.in` (e.g. `example.1.in`), with
+part N's answer in `NN/NAME.partN.out`. A part runs only for examples that have
+its `.out` file; an empty `.out` shows the answer without checking it.
 
 A new year opts in with `YEAR/template/` (files and contents may use `__DAY__`)
-and an executable `YEAR/run DAY INPUT_PATH [PART]` that prints part 1 and part 2 on
-separate lines. With `AOC_BENCH=N` set, it also times each part over N runs
+and an executable `YEAR/run DAY INPUT_PATH [PART...]` that prints the answer to each PART
+(default 1 2) on its own line. With `AOC_BENCH=N` set, it also times each part over N runs
 and reports on stderr.

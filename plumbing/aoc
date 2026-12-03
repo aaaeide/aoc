@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: aoc new|run|test|bench DAY [YEAR]   (YEAR defaults to the current year)
 #
-# A year opts in by providing an executable YEAR/run DAY INPUT [PART] that
-# prints part 1 and part 2 on separate lines (only PART, if given). With
+# A year opts in by providing an executable YEAR/run DAY INPUT [PART...] that
+# prints the answer to each PART (default 1 2) on its own line. With
 # AOC_BENCH=N set, it also times each part over N runs and reports on stderr.
 set -euo pipefail
 
@@ -51,32 +51,27 @@ case $cmd in
     AOC_BENCH=${AOC_BENCH:-10} "$ydir/run" "$day" "$input"
     ;;
   test)
+    # NAME.in is an example; NAME.partN.out holds part N's answer for it. Only
+    # parts with an .out file run; an empty .out shows the answer unchecked.
     need_run
     status=0
-    check() { # name part got want
-      if [ -z "$4" ]; then echo "$1 part $2: $3  (no expected answer)"
-      elif [ "$3" = "$4" ]; then echo "$1 part $2: $3  ok"
-      else echo "$1 part $2: got $3, want $4  FAIL"; status=1; fi
-    }
     for in in "$ddir"/*.in; do
       [ -e "$in" ] || continue
       name=$(basename "${in%.in}")
       [ -s "$in" ] || { echo "$name: empty, paste the example into $in"; continue; }
-      got=$("$ydir/run" "$day" "$in")
-      for p in 1 2; do
-        check "$name" "$p" "$(sed -n "${p}p" <<<"$got")" "$(sed -n "${p}p" "${in%.in}.out" 2>/dev/null || true)"
+      parts=""
+      for p in 1 2; do [ -e "${in%.in}.part$p.out" ] && parts="$parts $p"; done
+      [ -n "$parts" ] || { echo "$name: no $name.partN.out, skipped"; continue; }
+      got=$("$ydir/run" "$day" "$in" $parts)
+      i=0
+      for p in $parts; do
+        i=$((i + 1))
+        g=$(sed -n "${i}p" <<<"$got")
+        w=$(head -n 1 "${in%.in}.part$p.out")
+        if [ -z "$w" ]; then echo "$name part $p: $g  (no expected answer)"
+        elif [ "$g" = "$w" ]; then echo "$name part $p: $g  ok"
+        else echo "$name part $p: got $g, want $w  FAIL"; status=1; fi
       done
-    done
-    # partN.cases: one-line examples for a single part, written "input => answer".
-    tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
-    for p in 1 2; do
-      cases=$ddir/part$p.cases
-      [ -f "$cases" ] || continue
-      while IFS= read -r line || [ -n "$line" ]; do
-        [ -n "$line" ] || continue
-        printf '%s\n' "${line% => *}" > "$tmp"
-        check "${line% => *}" "$p" "$("$ydir/run" "$day" "$tmp" "$p" </dev/null)" "${line##* => }"
-      done < "$cases"
     done
     exit $status
     ;;
