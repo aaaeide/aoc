@@ -2,9 +2,10 @@
 # Usage: aoc new|run|test|bench DAY [YEAR]   (YEAR defaults to the current year)
 #
 # A year opts in by providing an executable YEAR/run DAY INPUT [PART...] that
-# prints the answer to each PART (default 1 2) on its own line. With
-# AOC_BENCH=N set, it also times each part over N runs and reports on stderr.
-# An optional YEAR/build runs once first, so parallel runs need not compile.
+# prints the answer to each PART (default 1 2) as the last lines of its output;
+# anything before them is debug output. With AOC_BENCH=N set, it also times
+# each part over N runs and reports on stderr. An optional YEAR/build runs once
+# first, so parallel runs need not compile.
 set -euo pipefail
 
 usage() { echo "usage: aoc new|run|test|bench DAY [YEAR]" >&2; exit 2; }
@@ -90,11 +91,17 @@ case $cmd in
     status=0
     for ((n = 1; n <= count; n++)); do
       [ -z "${M[n]}" ] || { echo "${M[n]}"; continue; }
-      if [ -e "$tmp/$n.rc" ]; then echo "#$n: crashed"; sed 's/^/    /' "$tmp/$n.err"; status=1; continue; fi
+      set -- ${P[n]}
+      if [ -e "$tmp/$n.rc" ]; then
+        echo "#$n: crashed"; sed 's/^/    /' "$tmp/$n.got" "$tmp/$n.err"; status=1; continue
+      fi
+      # The last lines are the answers; anything before them is debug output.
+      lines=$(wc -l < "$tmp/$n.got")
+      { awk -v n=$((lines - $#)) 'NR <= n' "$tmp/$n.got"; cat "$tmp/$n.err"; } | sed "s/^/#$n | /"
       i=0
       for p in ${P[n]}; do
         i=$((i + 1))
-        g=$(sed -n "${i}p" "$tmp/$n.got")
+        g=$(tail -n $# "$tmp/$n.got" | sed -n "${i}p")
         if [ "$p" = 1 ]; then w=${W1[n]}; else w=${W2[n]}; fi
         if [ -z "$w" ]; then echo "#$n part $p: $g  (no expected answer)"
         elif [ "$g" = "$w" ]; then echo "#$n part $p: $g  ok"

@@ -6,13 +6,17 @@ defmodule Aoc26.Runner do
     input = File.read!(path)
     bench = System.get_env("AOC_BENCH")
 
-    for part <- Enum.map(parts, &String.to_atom("part" <> &1)) do
-      IO.puts(to_string(apply(module, part, [input])))
-      if bench, do: bench(module, part, input, String.to_integer(bench))
-    end
+    answers =
+      for part <- Enum.map(parts, &String.to_atom("part" <> &1)) do
+        answer = apply(module, part, [input])
+        if bench, do: bench(module, part, input, String.to_integer(bench))
+        answer
+      end
+
+    # Answers come last, after any debug output printed while solving.
+    Enum.each(answers, &IO.puts(to_string(&1)))
   end
 
-  # Timings go to stderr so stdout stays answers only.
   defp bench(module, part, input, runs) do
     times = for _ <- 1..runs, do: elem(:timer.tc(module, part, [input]), 0)
     IO.puts(:stderr, "#{part}: min #{ms(Enum.min(times))}, avg #{ms(Enum.sum(times) / runs)} (#{runs} runs)")

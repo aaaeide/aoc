@@ -43,6 +43,7 @@ Blank lines before the next `>>>` are ignored. Examples run in parallel.
 
 A new year opts in with `YEAR/template/` (files and contents may use `__DAY__`)
 and an executable `YEAR/run DAY INPUT_PATH [PART...]` that prints the answer to each PART
-(default 1 2) on its own line. With `AOC_BENCH=N` set, it also times each part over N runs
+(default 1 2) as the last lines of its output, one per line; anything printed
+before them is shown as debug output. With `AOC_BENCH=N` set, it also times each part over N runs
 and reports on stderr. An optional executable `YEAR/build` runs once before
 any `run`, so parallel runs do not each compile.
