@@ -8,14 +8,11 @@ defmodule Aoc26.Day01 do
   defp solve(input, part) do
     input
     |> Read.integers()
-    |> map_cnt()
+    |> Enum.frequencies()
     |> Map.to_list()
     |> Enum.sort_by(&elem(&1, 1))
     |> Enum.take(if part == 1, do: -3, else: 3)
     |> Enum.map(&elem(&1, 0))
     |> Enum.product()
   end
-
-  defp map_cnt(list), do: Enum.reduce(list, %{}, &inc_map/2)
-  defp inc_map(key, map), do: Map.update(map, key, 1, fn v -> v + 1 end)
 end
