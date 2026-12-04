@@ -20,7 +20,8 @@ cp .env.template .env           # paste the `session` cookie from adventofcode.c
 alias aoc=~/code/aoc/plumbing/aoc
 
 aoc new 3      # scaffold 2026/03/ from 2026/template/, fetch 2026/inputs/03.txt
-aoc test 3     # run every 03/*.in, compare with the matching *.out
+aoc test 3     # check every example in 03/examples.txt
+aoc test 3:4   # only example #4 (several: 3:4,6,9)
 aoc run 3      # run on the real input
 aoc bench 3    # time each part over 10 runs (AOC_BENCH=100 aoc bench 3 for more)
 ```

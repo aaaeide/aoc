@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Usage: aoc new|run|test|bench DAY [YEAR]   (YEAR defaults to the current year)
+#        aoc test DAY:N[,N...] [YEAR]        (only those examples)
 #
 # A year opts in by providing an executable YEAR/run DAY INPUT [PART...] that
 # prints the answer to each PART (default 1 2) as the last lines of its output;
@@ -8,11 +9,12 @@
 # first, so parallel runs need not compile.
 set -euo pipefail
 
-usage() { echo "usage: aoc new|run|test|bench DAY [YEAR]" >&2; exit 2; }
+usage() { echo "usage: aoc new|run|test|bench DAY [YEAR], or aoc test DAY:N[,N...] [YEAR]" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 root=$(cd "$(dirname "$0")/.." && pwd)
 cmd=$1
-day=$(printf %02d "$((10#$2))")
+day=$(printf %02d "$((10#${2%%:*}))")
+only=""; [[ $2 != *:* ]] || only=",${2#*:},"
 year=${3:-$(date +%Y)}
 ydir=$root/$year
 ddir=$ydir/$day
@@ -82,14 +84,17 @@ case $cmd in
         esac
       done
       P[n]=$parts; W1[n]=$w1; W2[n]=$w2; M[n]=""
-      if [ ! -s "$tmp/$n.in" ]; then M[n]="#$n: empty, paste the example under its >>> line"
+      if [ -n "$only" ] && [[ $only != *",$n,"* ]]; then M[n]=-
+      elif [ ! -s "$tmp/$n.in" ]; then M[n]="#$n: empty, paste the example under its >>> line"
       elif [ -z "$parts" ]; then M[n]="#$n: no p1= or p2= on its >>> line, skipped"
       else { "$ydir/run" "$day" "$tmp/$n.in" $parts > "$tmp/$n.got" 2> "$tmp/$n.err" || echo $? > "$tmp/$n.rc"; } &
       fi
     done
     wait
-    status=0
+    status=0; shown=0
     for ((n = 1; n <= count; n++)); do
+      [ "${M[n]}" != - ] || continue
+      shown=1
       [ -z "${M[n]}" ] || { echo "${M[n]}"; continue; }
       set -- ${P[n]}
       if [ -e "$tmp/$n.rc" ]; then
@@ -108,6 +113,7 @@ case $cmd in
         else echo "#$n part $p: got $g, want $w  FAIL"; status=1; fi
       done
     done
+    [ "$shown" = 1 ] || { echo "no example ${2#*:} in $ex" >&2; exit 1; }
     exit $status
     ;;
   *) usage ;;
