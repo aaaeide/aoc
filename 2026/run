@@ -1,3 +1,5 @@
 #!/bin/sh
-# Expects 2026/build to have compiled first; stdout carries only the answers.
-cd "$(dirname "$0")" && exec mix run --no-compile -e 'Aoc26.Runner.main(System.argv())' -- "$@"
+# Plain elixir, not mix run: Mix locks the build directory, which serialises
+# parallel runs. Expects 2026/build to have compiled first.
+cd "$(dirname "$0")" && exec elixir -pa _build/dev/lib/aoc26/consolidated -pa _build/dev/lib/aoc26/ebin \
+  -e 'Aoc26.Runner.main(System.argv())' -- "$@"
