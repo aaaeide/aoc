@@ -71,7 +71,8 @@ case $cmd in
       { for (; blanks > 0; blanks--) print "" > (dir "/" n ".in"); print > (dir "/" n ".in") }
     ' "$ex"
     # Start every example in the background, then report in file order.
-    P=(); W1=(); W2=(); M=(); count=0
+    # An example that never ends would hold back every report, so each one gets a time limit.
+    P=(); W1=(); W2=(); M=(); count=0; limit=${AOC_TIMEOUT:-10}
     for ((n = 1; ; n++)); do
       [ -e "$tmp/$n.head" ] || break
       count=$n
@@ -87,7 +88,7 @@ case $cmd in
       if [ -n "$only" ] && [[ $only != *",$n,"* ]]; then M[n]=-
       elif [ ! -s "$tmp/$n.in" ]; then M[n]="#$n: empty, paste the example under its >>> line"
       elif [ -z "$parts" ]; then M[n]="#$n: no p1= or p2= on its >>> line, skipped"
-      else { "$ydir/run" "$day" "$tmp/$n.in" $parts > "$tmp/$n.got" 2> "$tmp/$n.err" || echo $? > "$tmp/$n.rc"; } &
+      else { timeout "$limit" "$ydir/run" "$day" "$tmp/$n.in" $parts > "$tmp/$n.got" 2> "$tmp/$n.err" || echo $? > "$tmp/$n.rc"; } &
       fi
     done
     wait
@@ -97,7 +98,10 @@ case $cmd in
       shown=1
       [ -z "${M[n]}" ] || { echo "${M[n]}"; continue; }
       set -- ${P[n]}
-      if [ -e "$tmp/$n.rc" ]; then
+      if [ "$(cat "$tmp/$n.rc" 2> /dev/null)" = 124 ]; then
+        echo "#$n: timed out after ${limit}s (AOC_TIMEOUT), last 40 lines:"
+        cat "$tmp/$n.got" "$tmp/$n.err" | tail -n 40 | sed "s/^/#$n | /"; status=1; continue
+      elif [ -e "$tmp/$n.rc" ]; then
         echo "#$n: crashed"; sed 's/^/    /' "$tmp/$n.got" "$tmp/$n.err"; status=1; continue
       fi
       # The last lines are the answers; anything before them is debug output.
